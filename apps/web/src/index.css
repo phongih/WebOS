@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+/* Same family as OGC and EduOS: brand blue, ink navy, amber for "needs a person". */
+:root {
+  --w-bg: #f3f7ff;
+  --w-surface: #fff;
+  --w-surface-2: #f6f9ff;
+  --w-border: #dfe8f7;
+  --w-fg: #0b1f4b;
+  --w-muted: #5a6988;
+  --w-brand: #2f5bff;
+  --w-brand-fg: #fff;
+  --w-brand-weak: #e7edff;
+  --w-brand-ink: #17398f;
+  --w-amber-weak: #fff1c9;
+  --w-amber-ink: #7a4f02;
+  --w-success-weak: #d8f5ea;
+  --w-success-ink: #0a6148;
+  --w-danger-weak: #fde2e8;
+  --w-danger-ink: #a51630;
+  --w-violet-weak: #eee7ff;
+  --w-violet-ink: #5427c9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --w-bg: #0a1124;
+    --w-surface: #111b36;
+    --w-surface-2: #16213e;
+    --w-border: #243355;
+    --w-fg: #eaf0ff;
+    --w-muted: #a3b0cc;
+    --w-brand: #7c9bff;
+    --w-brand-fg: #0a1124;
+    --w-brand-weak: #1a2749;
+    --w-brand-ink: #b9c9ff;
+    --w-amber-weak: #3a2d0e;
+    --w-amber-ink: #fcd98b;
+    --w-success-weak: #113a30;
+    --w-success-ink: #8fe9cc;
+    --w-danger-weak: #3a1e22;
+    --w-danger-ink: #ffb3bd;
+    --w-violet-weak: #271e4a;
+    --w-violet-ink: #cdbcff;
+  }
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--w-bg);
+  color: var(--w-fg);
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+  outline: 2px solid var(--w-brand);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

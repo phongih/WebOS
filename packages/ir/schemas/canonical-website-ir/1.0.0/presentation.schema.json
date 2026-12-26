@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webos.example/schemas/canonical-website-ir/1.0.0/presentation.schema.json",
+  "title": "Presentation",
+  "type": "object",
+  "description": "Visual and compositional semantics, free of any frontend technology (§8).",
+  "required": ["availability", "coverage"],
+  "properties": {
+    "availability": {
+      "$ref": "common.schema.json#/$defs/availability"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "coverage": {
+      "type": "object",
+      "description": "State of each collection. An empty collection must be explained here (ADR-003).",
+      "propertyNames": {
+        "enum": ["designTokens", "components", "layouts", "responsiveRules"]
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/coverage"
+      }
+    },
+    "designTokens": {
+      "type": "object",
+      "properties": {
+        "colors": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "typography": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "spacing": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "borders": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "radius": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "shadows": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "breakpoints": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "containerWidths": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/token"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/component"
+      }
+    },
+    "layouts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/layout"
+      }
+    },
+    "responsiveRules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/responsiveRule"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "token": {
+      "type": "object",
+      "required": ["value", "source"],
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "common.schema.json#/$defs/basis"
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "component": {
+      "type": "object",
+      "required": ["id", "componentType", "name", "properties", "assetRefs", "childRefs"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "componentType": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "type": ["string", "number", "boolean", "null"]
+          }
+        },
+        "assetRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "childRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "layout": {
+      "type": "object",
+      "required": ["id", "pageRef", "componentRefs"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "pageRef": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "componentRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "responsiveRule": {
+      "type": "object",
+      "required": ["id", "condition", "effect"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "condition": {
+          "type": "string"
+        },
+        "effect": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

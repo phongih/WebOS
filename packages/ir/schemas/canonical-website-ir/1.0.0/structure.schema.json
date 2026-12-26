@@ -1,0 +1,329 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webos.example/schemas/canonical-website-ir/1.0.0/structure.schema.json",
+  "title": "Structure",
+  "type": "object",
+  "description": "Pages, routes, navigation and templates (§6).",
+  "required": ["availability", "coverage"],
+  "properties": {
+    "availability": {
+      "$ref": "common.schema.json#/$defs/availability"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "coverage": {
+      "type": "object",
+      "description": "State of each collection. An empty collection must be explained here (ADR-003).",
+      "propertyNames": {
+        "enum": ["pages", "routes", "navigation", "templates"]
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/coverage"
+      }
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/page"
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/route"
+      }
+    },
+    "navigation": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/navigation"
+      }
+    },
+    "templates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/template"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "page": {
+      "type": "object",
+      "required": ["id", "title", "locale", "pageType", "parentId", "contentRefs", "status"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "title": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "locale": {
+          "$ref": "common.schema.json#/$defs/locale"
+        },
+        "pageType": {
+          "type": "string",
+          "description": "Open semantic classification.",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "parentId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/entityId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "templateRef": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/entityId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "contentRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "translationGroup": {
+          "type": "string",
+          "description": "Pages with the same value are language versions of one another."
+        },
+        "status": {
+          "$ref": "common.schema.json#/$defs/publishStatus"
+        }
+      },
+      "additionalProperties": false
+    },
+    "route": {
+      "type": "object",
+      "required": [
+        "id",
+        "path",
+        "locale",
+        "targetType",
+        "targetId",
+        "httpStatus",
+        "isCanonical",
+        "basis"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "pattern": {
+          "type": "boolean",
+          "description": "true when the path is parameterized, e.g. /blog/{slug}"
+        },
+        "locale": {
+          "$ref": "common.schema.json#/$defs/locale"
+        },
+        "targetType": {
+          "enum": ["page", "content", "taxonomy", "asset", "external", "unknown"]
+        },
+        "targetId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/entityId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "httpStatus": {
+          "$ref": "common.schema.json#/$defs/httpStatus"
+        },
+        "isCanonical": {
+          "type": "boolean"
+        },
+        "basis": {
+          "$ref": "common.schema.json#/$defs/basis"
+        }
+      },
+      "additionalProperties": false
+    },
+    "navigation": {
+      "type": "object",
+      "required": ["id", "name", "items"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "name": {
+          "type": "string"
+        },
+        "locale": {
+          "$ref": "common.schema.json#/$defs/locale"
+        },
+        "location": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/navigationItem"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "navigationItem": {
+      "type": "object",
+      "required": ["id", "label", "targetType", "children"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "label": {
+          "type": "string"
+        },
+        "targetType": {
+          "enum": ["route", "external", "none"]
+        },
+        "targetId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/entityId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "externalUrl": {
+          "type": "string"
+        },
+        "visibility": {
+          "type": "string"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/navigationItem"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "template": {
+      "type": "object",
+      "required": ["id", "name", "templateType", "regions"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "name": {
+          "type": "string"
+        },
+        "templateType": {
+          "type": "string"
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "role"],
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/entityId"
+              },
+              "role": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

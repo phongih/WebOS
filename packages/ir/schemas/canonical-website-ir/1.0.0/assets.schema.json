@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webos.example/schemas/canonical-website-ir/1.0.0/assets.schema.json",
+  "title": "Assets",
+  "type": "object",
+  "description": "Media and documents (§9).",
+  "required": ["availability", "coverage"],
+  "properties": {
+    "availability": {
+      "$ref": "common.schema.json#/$defs/availability"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "coverage": {
+      "type": "object",
+      "description": "State of each collection. An empty collection must be explained here (ADR-003).",
+      "propertyNames": {
+        "enum": ["media", "documents", "assetRelationships"]
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/coverage"
+      }
+    },
+    "media": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/asset"
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/asset"
+      }
+    },
+    "assetRelationships": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/assetRelationship"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "asset": {
+      "type": "object",
+      "description": "A source URL alone is not proof that the file was acquired (§9.3).",
+      "required": ["id", "assetType", "filename", "sourceLocation", "acquisition"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "assetType": {
+          "enum": ["image", "video", "audio", "document", "font", "icon", "other"]
+        },
+        "filename": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dimensions": {
+          "type": "object",
+          "required": ["width", "height"],
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "sourceLocation": {
+          "type": "object",
+          "required": ["uri"],
+          "properties": {
+            "uri": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "additionalProperties": false
+        },
+        "acquisition": {
+          "type": "object",
+          "required": ["status"],
+          "properties": {
+            "status": {
+              "enum": ["not_acquired", "acquired", "failed", "restricted"]
+            },
+            "objectRef": {
+              "type": "string",
+              "description": "Content-addressed reference (sha256:…) to the binary stored outside the document (ADR-001)."
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "checksum": {
+          "type": "object",
+          "required": ["algorithm", "value"],
+          "properties": {
+            "algorithm": {
+              "const": "sha256"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "metadata": {
+          "type": "object",
+          "properties": {
+            "altText": {
+              "type": "string"
+            },
+            "caption": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "acquisition": {
+            "properties": {
+              "status": {
+                "const": "acquired"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": ["checksum"]
+      }
+    },
+    "assetRelationship": {
+      "type": "object",
+      "required": ["id", "assetId", "entityId", "role"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "assetId": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "entityId": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "role": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

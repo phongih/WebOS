@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webos.example/schemas/canonical-website-ir/1.0.0/provenance.schema.json",
+  "title": "Provenance",
+  "type": "object",
+  "required": ["sources", "evidence", "interpretations", "losses", "transformationHistory"],
+  "properties": {
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source"
+      },
+      "minItems": 1
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidence"
+      },
+      "minItems": 1
+    },
+    "interpretations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/interpretation"
+      }
+    },
+    "losses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/loss"
+      }
+    },
+    "transformationHistory": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/transformation"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["id", "kind", "uri"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "uri": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["id", "evidenceType", "sourceRef", "capturedAt", "method", "description"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "evidenceType": {
+          "enum": [
+            "source_api",
+            "source_database",
+            "source_filesystem",
+            "http_response",
+            "dom_observation",
+            "browser_observation",
+            "asset_analysis",
+            "human_input",
+            "agent_inference"
+          ]
+        },
+        "sourceRef": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "capturedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "method": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "contentHash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "Hash of the raw bytes; the bytes live outside the document (ADR-003)."
+        },
+        "complete": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "interpretation": {
+      "type": "object",
+      "required": [
+        "id",
+        "entityRef",
+        "interpretationType",
+        "result",
+        "confidence",
+        "evidenceRefs",
+        "reviewStatus",
+        "producedBy"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "entityRef": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "interpretationType": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          },
+          "minItems": 1
+        },
+        "reviewStatus": {
+          "enum": ["pending", "approved", "rejected", "corrected"]
+        },
+        "producedBy": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "loss": {
+      "type": "object",
+      "required": ["id", "sourceRef", "targetRef", "category", "status", "reason", "impact"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRef": {
+          "type": "string"
+        },
+        "targetRef": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/entityId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "category": {
+          "enum": [
+            "site",
+            "structure",
+            "content",
+            "presentation",
+            "assets",
+            "behavior",
+            "identity",
+            "integrations",
+            "seo",
+            "extensions"
+          ]
+        },
+        "status": {
+          "enum": [
+            "partially_mapped",
+            "unmapped",
+            "unsupported",
+            "excluded_by_policy",
+            "requires_human_review"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 3
+        },
+        "impact": {
+          "enum": ["low", "medium", "high"]
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "transformation": {
+      "type": "object",
+      "required": ["id", "at", "actor", "action"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

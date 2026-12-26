@@ -1,0 +1,404 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webos.example/schemas/canonical-website-ir/1.0.0/content.schema.json",
+  "title": "Content",
+  "type": "object",
+  "description": "Structured content, independent of CMS storage (§7).",
+  "required": ["availability", "coverage"],
+  "properties": {
+    "availability": {
+      "$ref": "common.schema.json#/$defs/availability"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "coverage": {
+      "type": "object",
+      "description": "State of each collection. An empty collection must be explained here (ADR-003).",
+      "propertyNames": {
+        "enum": ["types", "entries", "taxonomies", "relationships"]
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/coverage"
+      }
+    },
+    "types": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/contentType"
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "taxonomies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/taxonomy"
+      }
+    },
+    "relationships": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/relationship"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "contentType": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "type"],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "entry": {
+      "type": "object",
+      "required": [
+        "id",
+        "typeRef",
+        "locale",
+        "title",
+        "status",
+        "fields",
+        "taxonomyRefs",
+        "relationshipRefs",
+        "assetRefs"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "typeRef": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "locale": {
+          "$ref": "common.schema.json#/$defs/locale"
+        },
+        "title": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "common.schema.json#/$defs/publishStatus"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/fieldValue"
+          }
+        },
+        "taxonomyRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "relationshipRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "assetRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "fieldValue": {
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {
+        "type": {
+          "enum": [
+            "text",
+            "long_text",
+            "rich_text",
+            "number",
+            "boolean",
+            "date",
+            "datetime",
+            "url",
+            "email",
+            "phone",
+            "image_ref",
+            "asset_ref",
+            "reference",
+            "reference_list",
+            "json",
+            "unknown"
+          ]
+        },
+        "value": true
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "rich_text"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "object",
+                "required": ["format", "content"],
+                "properties": {
+                  "format": {
+                    "enum": ["html", "markdown", "text"]
+                  },
+                  "content": {
+                    "type": "string"
+                  },
+                  "truncated": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "text",
+                  "long_text",
+                  "url",
+                  "email",
+                  "phone",
+                  "date",
+                  "datetime",
+                  "image_ref",
+                  "asset_ref",
+                  "reference"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": ["string", "null"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "number"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": ["number", "null"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": ["boolean", "null"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "reference_list"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "taxonomy": {
+      "type": "object",
+      "required": ["id", "taxonomyType", "name", "parentId"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "taxonomyType": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "parentId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/entityId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locale": {
+          "$ref": "common.schema.json#/$defs/locale"
+        }
+      },
+      "additionalProperties": false
+    },
+    "relationship": {
+      "type": "object",
+      "required": ["id", "relationshipType", "fromId", "toId"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "relationshipType": {
+          "type": "string"
+        },
+        "fromId": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "toId": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

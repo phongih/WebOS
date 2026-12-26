@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webos.example/schemas/canonical-website-ir/1.0.0/seo.schema.json",
+  "title": "SEO",
+  "type": "object",
+  "description": "Search and URL continuity (§13).",
+  "required": ["availability", "coverage"],
+  "properties": {
+    "availability": {
+      "$ref": "common.schema.json#/$defs/availability"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "coverage": {
+      "type": "object",
+      "description": "State of each collection. An empty collection must be explained here (ADR-003).",
+      "propertyNames": {
+        "enum": ["metadata", "redirects", "canonicalUrls", "structuredData"]
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/coverage"
+      }
+    },
+    "metadata": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/metadata"
+      }
+    },
+    "redirects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/redirect"
+      }
+    },
+    "canonicalUrls": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/canonicalUrl"
+      }
+    },
+    "structuredData": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/structuredData"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "metadata": {
+      "type": "object",
+      "required": ["id", "targetId"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "targetId": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "robots": {
+          "type": "string"
+        },
+        "openGraph": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "alternates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["locale", "url"],
+            "properties": {
+              "locale": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "redirect": {
+      "type": "object",
+      "required": ["id", "sourcePath", "targetPath", "httpStatus", "source"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "sourcePath": {
+          "type": "string"
+        },
+        "targetPath": {
+          "type": "string"
+        },
+        "httpStatus": {
+          "enum": [301, 302, 303, 307, 308]
+        },
+        "source": {
+          "$ref": "common.schema.json#/$defs/basis"
+        }
+      },
+      "additionalProperties": false
+    },
+    "canonicalUrl": {
+      "type": "object",
+      "required": ["id", "targetId", "url"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "targetId": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "structuredData": {
+      "type": "object",
+      "required": ["id", "targetId", "types", "data"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "targetId": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "data": true
+      },
+      "additionalProperties": false
+    }
+  }
+}

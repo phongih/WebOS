@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webos.example/schemas/canonical-website-ir/1.0.0/common.schema.json",
+  "title": "Common definitions",
+  "$defs": {
+    "entityId": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[a-z][a-z0-9-]*(:[a-z0-9][a-z0-9._-]*)+$"
+    },
+    "availability": {
+      "description": "Spec §3.2. `partial` is not a state: use `observation`.",
+      "enum": ["present", "absent", "unknown", "not_applicable", "unsupported"]
+    },
+    "observation": {
+      "description": "Spec §10.5: how completely the thing was seen.",
+      "enum": ["fully_observed", "partially_observed", "inferred", "not_observed", "unsupported"]
+    },
+    "basis": {
+      "enum": ["observed", "inferred"]
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^([a-z]{2,3}(-[A-Za-z0-9]{2,8})*|und)$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$"
+    },
+    "sourceRef": {
+      "type": "object",
+      "description": "A mapping back to the source platform; never the canonical identity (§16.2).",
+      "required": ["adapter", "entityType", "sourceId"],
+      "properties": {
+        "adapter": {
+          "type": "string"
+        },
+        "entityType": {
+          "type": "string"
+        },
+        "sourceId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "object",
+      "required": ["availability"],
+      "properties": {
+        "availability": {
+          "$ref": "#/$defs/availability"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "publishStatus": {
+      "enum": ["published", "draft", "scheduled", "private", "unknown"]
+    },
+    "httpStatus": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webos.example/schemas/canonical-website-ir/1.0.0/site.schema.json",
+  "title": "Site",
+  "type": "object",
+  "required": ["identity", "domains", "locales", "settings"],
+  "properties": {
+    "identity": {
+      "type": "object",
+      "required": ["name", "primaryLocale", "supportedLocales"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "primaryLocale": {
+          "$ref": "common.schema.json#/$defs/locale"
+        },
+        "supportedLocales": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/locale"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "domains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["hostname", "protocol", "isPrimary"],
+        "properties": {
+          "hostname": {
+            "type": "string"
+          },
+          "protocol": {
+            "enum": ["http", "https"]
+          },
+          "isPrimary": {
+            "type": "boolean"
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "locales": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "isDefault"],
+        "properties": {
+          "code": {
+            "$ref": "common.schema.json#/$defs/locale"
+          },
+          "label": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "settings": {
+      "type": "object",
+      "description": "Detected and inferred settings are kept apart (§5.3).",
+      "required": ["observed", "inferred"],
+      "properties": {
+        "observed": {
+          "type": "object",
+          "additionalProperties": {
+            "type": ["string", "number", "boolean"]
+          }
+        },
+        "inferred": {
+          "type": "object",
+          "additionalProperties": {
+            "type": ["string", "number", "boolean"]
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

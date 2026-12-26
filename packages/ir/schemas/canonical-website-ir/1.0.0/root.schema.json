@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webos.example/schemas/canonical-website-ir/1.0.0/root.schema.json",
+  "title": "CanonicalWebsiteIR",
+  "type": "object",
+  "description": "Canonical Website IR v1. Every domain is always stated, even when it is only `unknown`.",
+  "required": [
+    "manifest",
+    "site",
+    "structure",
+    "content",
+    "presentation",
+    "assets",
+    "behavior",
+    "identity",
+    "integrations",
+    "seo",
+    "extensions",
+    "provenance"
+  ],
+  "properties": {
+    "manifest": {
+      "$ref": "manifest.schema.json"
+    },
+    "site": {
+      "$ref": "site.schema.json"
+    },
+    "structure": {
+      "$ref": "structure.schema.json"
+    },
+    "content": {
+      "$ref": "content.schema.json"
+    },
+    "presentation": {
+      "$ref": "presentation.schema.json"
+    },
+    "assets": {
+      "$ref": "assets.schema.json"
+    },
+    "behavior": {
+      "$ref": "behavior.schema.json"
+    },
+    "identity": {
+      "$ref": "identity.schema.json"
+    },
+    "integrations": {
+      "$ref": "integrations.schema.json"
+    },
+    "seo": {
+      "$ref": "seo.schema.json"
+    },
+    "extensions": {
+      "$ref": "extensions.schema.json"
+    },
+    "provenance": {
+      "$ref": "provenance.schema.json"
+    }
+  },
+  "additionalProperties": false
+}

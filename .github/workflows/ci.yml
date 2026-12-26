@@ -1,0 +1,59 @@
+# Build and test gates only: no deploy, no secrets.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      WEBOS_TEST_PG_ADMIN_URL: postgres://postgres:ci-only-not-a-secret@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version from "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+      - name: The API refuses production (ADR-010)
+        run: |
+          out=$(NODE_ENV=production node services/api/dist/main.mjs 2>&1) && exit 1
+          echo "$out" | grep -q "refused with NODE_ENV=production"
+  # The whole stack against a real WordPress. Not blocking until it has been seen green on a runner.
+  e2e:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y php-cli php-sqlite3 php-gd php-xml php-mbstring postgresql
+      - run: pnpm install --frozen-lockfile
+      - run: npm install -g playwright@1.63.0 && playwright install --with-deps chromium
+      - run: dev/wordpress/setup.sh
+      - name: Journey
+        run: |
+          php -S 127.0.0.1:8091 -t dev/.runtime/wordpress/site dev/wordpress/router.php >/tmp/php.log 2>&1 &
+          WEBOS_ALLOW_PRIVATE_TARGETS=1 WEBOS_CRAWL_DELAY_MS=20 dev/up.sh >/tmp/up.log 2>&1 &
+          for i in $(seq 60); do curl -fs http://127.0.0.1:5180/v1/health && break; sleep 2; done
+          node e2e/journey.mjs || { tail -50 /tmp/up.log; exit 1; }

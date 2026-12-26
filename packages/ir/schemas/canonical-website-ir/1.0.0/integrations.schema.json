@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webos.example/schemas/canonical-website-ir/1.0.0/integrations.schema.json",
+  "title": "Integrations",
+  "type": "object",
+  "description": "Dependencies on external systems (§12). No secrets.",
+  "required": ["availability", "coverage"],
+  "properties": {
+    "availability": {
+      "$ref": "common.schema.json#/$defs/availability"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "coverage": {
+      "type": "object",
+      "description": "State of each collection. An empty collection must be explained here (ADR-003).",
+      "propertyNames": {
+        "enum": ["services", "apis", "webhooks", "dependencies"]
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/coverage"
+      }
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/integration"
+      }
+    },
+    "apis": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/integration"
+      }
+    },
+    "webhooks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/integration"
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/integration"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "integration": {
+      "type": "object",
+      "required": ["id", "integrationType", "provider", "providerBasis", "purpose", "connection"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/entityId"
+        },
+        "sourceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/sourceRef"
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        },
+        "availability": {
+          "$ref": "common.schema.json#/$defs/availability"
+        },
+        "observation": {
+          "$ref": "common.schema.json#/$defs/observation"
+        },
+        "integrationType": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "providerBasis": {
+          "enum": ["observed", "inferred", "unknown"]
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "connection": {
+          "type": "object",
+          "required": ["type", "credentialStatus"],
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "endpoint": {
+              "type": "string"
+            },
+            "credentialStatus": {
+              "enum": ["not_collected", "not_required", "unknown"]
+            }
+          },
+          "additionalProperties": false
+        },
+        "pageRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/entityId"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

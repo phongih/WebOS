@@ -1,0 +1,25 @@
+{
+  "name": "webos",
+  "private": true,
+  "type": "module",
+  "description": "WebOS — Website Transformation Operating System. B0: Canonical Website IR.",
+  "engines": { "node": ">=22" },
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev:web": "pnpm --filter @webos/web dev",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "eslint .",
+    "test": "pnpm -r --if-present test",
+    "ir": "pnpm --silent --filter @webos/cli ir",
+    "gate:b0": "pnpm typecheck && pnpm lint && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.11.1",
+    "eslint": "9.11.1",
+    "globals": "15.9.0",
+    "typescript": "5.6.2",
+    "typescript-eslint": "8.8.0"
+  },
+  "pnpm": { "onlyBuiltDependencies": ["esbuild"] }
+}
