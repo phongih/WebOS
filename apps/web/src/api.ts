@@ -1,21 +1,31 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from "@tanstack/react-query";
 
-let token: string | null = null;
-const KEY = "webos.dev-session";
+interface Session {
+  token: string;
+  orgId: string;
+}
+let session: Session | null = null;
+const KEY = "webos.session";
 try {
-  token = sessionStorage.getItem(KEY); // development sign-in only (ADR-010)
+  // This tab only: closing it ends the session here, signing out ends it in IIOS (ADR-010).
+  session = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Session | null;
 } catch {
   /* storage may be blocked */
 }
-export const hasSession = () => token !== null;
-export function setSession(t: string | null) {
-  token = t;
+export const hasSession = () => session !== null;
+export function setSession(s: Session | null) {
+  session = s;
   try {
-    if (t) sessionStorage.setItem(KEY, t);
+    if (s) sessionStorage.setItem(KEY, JSON.stringify({ token: s.token, orgId: s.orgId }));
     else sessionStorage.removeItem(KEY);
   } catch {
     /* the session then lasts until reload */
   }
+}
+export async function signOut() {
+  await call("/v1/auth/sign-out", {}).catch(() => undefined); // leaving works even when the server does not
+  setSession(null);
+  location.assign("/");
 }
 export class ApiFailure extends Error {
   constructor(
@@ -29,7 +39,9 @@ export async function call<T>(path: string, body?: object): Promise<T> {
   const r = await fetch(path, {
     method: body ? "POST" : "GET",
     headers: {
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...(session
+        ? { authorization: `Bearer ${session.token}`, "x-webos-org": session.orgId }
+        : {}),
       ...(body ? { "content-type": "application/json" } : {}),
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
@@ -37,7 +49,7 @@ export async function call<T>(path: string, body?: object): Promise<T> {
     throw new ApiFailure(0, "Không kết nối được máy chủ");
   });
   const data = (await r.json().catch(() => ({}))) as T & { message?: string };
-  if (r.status === 401 && token) {
+  if (r.status === 401 && session) {
     setSession(null);
     location.reload();
   }

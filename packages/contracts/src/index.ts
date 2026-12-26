@@ -17,9 +17,17 @@ export type Permission =
   | "run:start"
   | "review:write"
   | "snapshot:accept"
-  | "audit:read";
+  | "audit:read"
+  | "member:write";
 export const PERMISSIONS: Record<Role, readonly Permission[]> = {
-  admin: ["project:write", "run:start", "review:write", "snapshot:accept", "audit:read"],
+  admin: [
+    "project:write",
+    "run:start",
+    "review:write",
+    "snapshot:accept",
+    "audit:read",
+    "member:write",
+  ],
   operator: ["project:write", "run:start"],
   reviewer: ["review:write", "snapshot:accept", "audit:read"],
   viewer: [],
@@ -65,11 +73,27 @@ export const AcceptInput = z.object({ note: z.string().trim().min(5).max(1000) }
 export interface Me {
   principalId: string;
   displayName: string;
-  role: Role;
+  /** null: signed in, but nobody has given this person a role yet. */
+  role: Role | null;
   orgId: string;
   orgName: string;
   permissions: readonly Permission[];
 }
+/** How people sign in here. `development` is refused in production (ADR-010). */
+export type SignInOptions =
+  | { mode: "development" }
+  | { mode: "iios"; googleClientId: string | null; emailCode: boolean };
+export type SignInResult =
+  | { token: string; orgId: string; expiresAt: string }
+  | { choose: { orgId: string; orgName: string }[]; ticket?: string };
+export interface MemberRow {
+  principalId: string;
+  displayName: string;
+  role: Role | null;
+  roleSetBy: string | null;
+  lastSignIn: string | null;
+}
+export const RoleInput = z.object({ role: z.enum(ROLES).nullable() }).strict();
 export interface Persona {
   orgId: string;
   orgName: string;

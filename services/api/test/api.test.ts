@@ -2,60 +2,33 @@
 import type { Fetcher } from "@webos/adapters";
 import type { ProjectDetail, SnapshotDetail } from "@webos/contracts";
 import type { FastifyInstance } from "fastify";
-import { randomBytes } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { A, D, ORIGIN, siteFetcher } from "../../../packages/adapters/test/sites.js";
 import { assertBoundRole, connect, type Db } from "../src/db.js";
-import { migrate, MIGRATIONS_DIR } from "../src/migrate.js";
 import { PERSONAS, seed } from "../src/seed.js";
 import { buildApi } from "../src/server.js";
 import { issue } from "../src/session.js";
+import { testDb, type TestDb } from "./harness.js";
 
-const ADMIN = process.env.WEBOS_TEST_PG_ADMIN_URL;
-if (!ADMIN) throw new Error("Set WEBOS_TEST_PG_ADMIN_URL (a throwaway PostgreSQL superuser URL)");
-const name = `webos_test_${process.pid}`;
 const SECRET = "test-secret-test-secret-test-secret-0";
-const url = (user?: string, pw?: string) => {
-  const u = new URL(ADMIN);
-  u.pathname = `/${name}`;
-  if (user) [u.username, u.password] = [user, pw!];
-  return u.href;
-};
-const pw = randomBytes(12).toString("hex");
-const appUser = `webos_api_${process.pid}`;
-let admin: pg.Client, su: pg.Client, db: Db, app: FastifyInstance;
+let T: TestDb, db: Db, app: FastifyInstance;
 let site: Fetcher;
 
 beforeAll(async () => {
-  admin = new pg.Client({ connectionString: ADMIN });
-  await admin.connect();
-  await admin.query(
-    `do $$ begin if not exists (select 1 from pg_roles where rolname = 'webos_app') then create role webos_app nologin; end if; end $$`,
-  );
-  await admin.query(`create role ${appUser} login password '${pw}' in role webos_app`);
-  await admin.query(`create database ${name}`);
-  await migrate(url(), MIGRATIONS_DIR);
-  expect((await migrate(url(), MIGRATIONS_DIR)).applied).toEqual([]);
-  await seed(url());
-  su = new pg.Client({ connectionString: url() });
-  await su.connect();
-  db = connect(url(appUser, pw));
+  T = await testDb("api");
+  db = T.db;
+  await seed(T.ownerUrl);
   site = siteFetcher(D);
   app = buildApi({
     db,
-    sessionSecret: SECRET,
-    personas: PERSONAS,
+    signIn: { mode: "development", sessionSecret: SECRET, personas: PERSONAS },
     makeFetcher: () => ({ get: (...a) => site.get(...a) }),
   });
 });
 afterAll(async () => {
   await app?.close();
-  await db?.destroy();
-  await su?.end();
-  await admin.query(`drop database if exists ${name} with (force)`);
-  await admin.query(`drop role if exists ${appUser}`);
-  await admin.end();
+  await T?.drop();
 });
 
 const as = (who: string) => {
@@ -69,7 +42,7 @@ const as = (who: string) => {
     const r = await app.inject({
       method,
       url: path,
-      headers: { authorization },
+      headers: { authorization, "x-webos-org": p.orgId },
       ...(payload ? { payload } : {}),
     });
     return { status: r.statusCode, body: r.json() as T };
@@ -219,18 +192,28 @@ describe("who may do what", () => {
     expect(log.some((e) => e.action === "snapshot.accept")).toBe(true);
     expect((await operator("GET", "/v1/audit")).status).toBe(403);
   });
-  it("tokens: missing, forged, expired, removed member", async () => {
-    const get = (authorization?: string) =>
-      app
-        .inject({ url: "/v1/projects", headers: authorization ? { authorization } : {} })
-        .then((r) => r.statusCode);
+  it("tokens: missing, forged, expired, another organization's, removed member", async () => {
     const p = PERSONAS[0]!;
+    const b = PERSONAS.at(-1)!;
+    const get = (authorization?: string, org: string | null = p.orgId) =>
+      app
+        .inject({
+          url: "/v1/projects",
+          headers: {
+            ...(authorization ? { authorization } : {}),
+            ...(org ? { "x-webos-org": org } : {}),
+          },
+        })
+        .then((r) => r.statusCode);
     expect(await get()).toBe(401);
+    expect(await get(`Bearer ${issue(p, SECRET)}`, null)).toBe(401);
+    expect(await get(`Bearer ${issue(p, SECRET)}`, "x")).toBe(401);
+    expect(await get(`Bearer ${issue(p, SECRET)}`, b.orgId)).toBe(401);
     expect(await get(`Bearer ${issue(p, "another-secret-another-secret-another")}`)).toBe(401);
     expect(await get(`Bearer ${issue(p, SECRET, Date.now() - 13 * 3_600_000)}`)).toBe(401);
     expect(await get("Bearer a.b.c")).toBe(401);
     expect(await get(`Bearer ${issue({ ...p, principalId: "ghost" }, SECRET)}`)).toBe(403);
-    expect(await get(`Bearer ${issue({ ...p, orgId: PERSONAS.at(-1)!.orgId }, SECRET)}`)).toBe(403);
+    expect(await get(`Bearer ${issue({ ...p, orgId: b.orgId }, SECRET)}`, b.orgId)).toBe(403);
   });
   it("another organization sees nothing", async () => {
     expect((await other("GET", "/v1/projects")).body).toEqual([]);
@@ -246,8 +229,15 @@ describe("who may do what", () => {
     ).toBe(404);
   });
   it("private targets are refused by default", async () => {
-    const guarded = buildApi({ db, sessionSecret: SECRET, personas: PERSONAS, delayMs: 0 });
-    const h = { authorization: `Bearer ${issue(PERSONAS[0]!, SECRET)}` };
+    const guarded = buildApi({
+      db,
+      signIn: { mode: "development", sessionSecret: SECRET, personas: PERSONAS },
+      delayMs: 0,
+    });
+    const h = {
+      authorization: `Bearer ${issue(PERSONAS[0]!, SECRET)}`,
+      "x-webos-org": PERSONAS[0]!.orgId,
+    };
     const p = await guarded.inject({
       method: "POST",
       url: "/v1/projects",
@@ -275,7 +265,7 @@ describe("who may do what", () => {
 
 describe("the database holds the line by itself", () => {
   const asApp = async (sqlText: string, org = PERSONAS[0]!.orgId) => {
-    const c = new pg.Client({ connectionString: url(appUser, pw) });
+    const c = new pg.Client({ connectionString: T.appUrl });
     await c.connect();
     try {
       if (org) await c.query("select set_config('app.org_id', $1, false)", [org]);
@@ -300,7 +290,7 @@ describe("the database holds the line by itself", () => {
     await expect(asApp(s)).rejects.toThrow();
   });
   it("even the owner cannot rewrite a snapshot", async () =>
-    await expect(su.query("update snapshot set valid = false")).rejects.toThrow(/append-only/));
+    await expect(T.su.query("update snapshot set valid = false")).rejects.toThrow(/append-only/));
   it("an acceptance of another document is refused", async () => {
     const rows = await asApp("select id from snapshot order by created_at desc limit 1");
     await expect(
@@ -315,7 +305,7 @@ describe("the database holds the line by itself", () => {
     );
     expect(await asApp("select webos_fail_orphan_runs() as n", "")).toEqual([{ n: 1 }]);
     await assertBoundRole(db);
-    const owner = connect(url());
+    const owner = connect(T.ownerUrl);
     await expect(assertBoundRole(owner)).rejects.toThrow(/webos_app/);
     await owner.destroy();
   });

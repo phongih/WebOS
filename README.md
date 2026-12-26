@@ -2,7 +2,7 @@
 
 Website Transformation Operating System. **Giai đoạn B0: hiểu website hiện tại và ghi thành một tài liệu chuẩn (Canonical Website IR), trước khi chuyển đổi bất cứ thứ gì.**
 
-Trạng thái: B0 chạy được trên máy phát triển, dữ liệu giả, chưa có đăng nhập thật, **không chạy được ở production** (ADR-010). Spec: `docs/spec/WEBOS-B0-SPEC-001.md`. Nghiệm thu: `docs/acceptance/B0-acceptance.md`.
+Trạng thái: B0, dữ liệu giả, chưa deploy. Đăng nhập thật qua IIOS đã có trong mã; ở production API chỉ chạy khi nối IIOS (ADR-010). Spec: `docs/spec/WEBOS-B0-SPEC-001.md`. Nghiệm thu: `docs/acceptance/B0-acceptance.md`.
 
 ## Cấu trúc
 | Thư mục | Nội dung |
@@ -34,6 +34,12 @@ CLI:
 pnpm ir extract https://example.com/ --adapter crawler --out /tmp/a.json
 WEBOS_WP_BASIC='user:application-password' pnpm ir extract https://example.com/ --adapter wordpress --out /tmp/b.json
 pnpm ir compare /tmp/a.json /tmp/b.json --mode adapters
+```
+
+## Đăng nhập qua IIOS
+Các biến môi trường và thứ tự bật nằm trong `docs/adr/ADR-010-sign-in.md`. Mở một tổ chức:
+```bash
+DATABASE_URL_MIGRATE=… node services/api/dist/org.mjs <uuid tổ chức trong IIOS> <tên>
 ```
 
 ## Kiểm tra

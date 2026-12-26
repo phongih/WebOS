@@ -2,34 +2,65 @@
 import { sql } from "kysely";
 import { assertBoundRole, connect } from "./db.js";
 import { PERSONAS } from "./seed.js";
-import { buildApi } from "./server.js";
+import { httpIios } from "./iios.js";
+import { buildApi, type ApiOptions } from "./server.js";
 
 const need = (name: string): string => {
   const v = process.env[name];
   if (!v) throw new Error(`api: ${name} is required`);
   return v;
 };
-// B0 has no real sign-in yet (ADR-010). Until it does, there is nothing safe to run in production.
-if (process.env.NODE_ENV === "production")
-  throw new Error(
-    "api: refused with NODE_ENV=production — B0 only has the development sign-in (ADR-010)",
-  );
-if (process.env.WEBOS_DEV_LOGIN !== "1")
-  throw new Error("api: set WEBOS_DEV_LOGIN=1 to accept the development sign-in");
-const sessionSecret = need("WEBOS_SESSION_SECRET");
-if (sessionSecret.length < 32)
-  throw new Error("api: WEBOS_SESSION_SECRET needs at least 32 characters");
+const production = process.env.NODE_ENV === "production";
 const host = process.env.HOST ?? "127.0.0.1";
-if (host !== "127.0.0.1" && host !== "::1" && process.env.WEBOS_ALLOW_REMOTE !== "1")
-  throw new Error("api: the development sign-in stays on loopback (HOST)");
+const loopback = host === "127.0.0.1" || host === "::1";
+/** ADR-010: IIOS, or the development people. Never both, and in production only IIOS. */
+function signIn(): ApiOptions["signIn"] {
+  if (process.env.WEBOS_IIOS_URL) {
+    if (process.env.WEBOS_DEV_LOGIN === "1")
+      throw new Error("api: WEBOS_DEV_LOGIN and WEBOS_IIOS_URL exclude each other");
+    const url = new URL(process.env.WEBOS_IIOS_URL);
+    if (url.protocol !== "https:" && !["127.0.0.1", "[::1]"].includes(url.hostname))
+      throw new Error("api: WEBOS_IIOS_URL must be https, or http on this machine");
+    const clientSecret = need("WEBOS_IIOS_CLIENT_SECRET");
+    if (clientSecret.length < 32)
+      throw new Error("api: WEBOS_IIOS_CLIENT_SECRET needs at least 32 characters");
+    const googleClientId = process.env.WEBOS_GOOGLE_CLIENT_ID;
+    if (googleClientId && !/^[\w-]+\.apps\.googleusercontent\.com$/.test(googleClientId))
+      throw new Error("api: WEBOS_GOOGLE_CLIENT_ID does not look like a Google client id");
+    const emailCode = process.env.WEBOS_SIGNIN_EMAIL === "1";
+    if (!googleClientId && !emailCode)
+      throw new Error(
+        "api: set WEBOS_GOOGLE_CLIENT_ID or WEBOS_SIGNIN_EMAIL=1, or nobody can sign in",
+      );
+    return {
+      mode: "iios",
+      iios: httpIios({ baseUrl: url.href, clientSecret }),
+      emailCode,
+      ...(googleClientId ? { googleClientId } : {}),
+    };
+  }
+  if (production)
+    throw new Error(
+      "api: refused with NODE_ENV=production without IIOS sign-in (WEBOS_IIOS_URL, ADR-010)",
+    );
+  if (process.env.WEBOS_DEV_LOGIN !== "1")
+    throw new Error("api: set WEBOS_IIOS_URL, or WEBOS_DEV_LOGIN=1 for the development sign-in");
+  if (!loopback) throw new Error("api: the development sign-in stays on loopback (HOST)");
+  const sessionSecret = need("WEBOS_SESSION_SECRET");
+  if (sessionSecret.length < 32)
+    throw new Error("api: WEBOS_SESSION_SECRET needs at least 32 characters");
+  return { mode: "development", sessionSecret, personas: PERSONAS };
+}
+if (production && process.env.WEBOS_ALLOW_PRIVATE_TARGETS === "1")
+  throw new Error("api: WEBOS_ALLOW_PRIVATE_TARGETS is refused with NODE_ENV=production");
+const chosen = signIn();
 
 const db = connect(need("DATABASE_URL"));
 await assertBoundRole(db);
 const { rows } = await sql<{ n: number }>`select webos_fail_orphan_runs() as n`.execute(db);
 const app = buildApi({
   db,
-  sessionSecret,
-  personas: PERSONAS,
+  signIn: chosen,
   allowPrivateTargets: process.env.WEBOS_ALLOW_PRIVATE_TARGETS === "1",
   delayMs: Number(process.env.WEBOS_CRAWL_DELAY_MS ?? 200),
   logger: true,

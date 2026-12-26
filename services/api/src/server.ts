@@ -4,14 +4,18 @@ import {
   PERMISSIONS,
   ProjectInput,
   ReviewInput,
+  RoleInput,
   RunInput,
   type AuditEvent,
   type Me,
+  type MemberRow,
   type Permission,
   type Persona,
   type ProjectHead,
   type Review,
   type Run,
+  type SignInOptions,
+  type SignInResult,
   type SnapshotComparison,
   type SnapshotDetail,
   type SnapshotHead,
@@ -24,14 +28,16 @@ import { sql, type Selectable } from "kysely";
 import { z } from "zod";
 import { withOrg, type Database, type Db, type Tx } from "./db.js";
 import { createRunner } from "./runner.js";
+import type { Caller, Iios, Resolved, SignIn } from "./iios.js";
 import { issue, verify } from "./session.js";
 import { blockersOf, isOpen } from "./snapshots.js";
 
 export interface ApiOptions {
   db: Db;
-  sessionSecret: string;
-  /** Development sign-in with seeded people. The process entry refuses it in production. */
-  personas: Persona[];
+  signIn:
+    | { mode: "iios"; iios: Iios; googleClientId?: string; emailCode?: boolean }
+    /** Seeded people, no credential. The process entry refuses it in production. */
+    | { mode: "development"; sessionSecret: string; personas: Persona[] };
   allowPrivateTargets?: boolean;
   delayMs?: number;
   makeFetcher?: () => Fetcher;
@@ -146,7 +152,7 @@ export function buildApi(o: ApiOptions): FastifyInstance {
 
   const audit = (
     tx: Tx,
-    me: Me,
+    me: Pick<Me, "orgId" | "principalId">,
     q: FastifyRequest,
     action: string,
     resource: Record<string, unknown>,
@@ -164,32 +170,70 @@ export function buildApi(o: ApiOptions): FastifyInstance {
       })
       .execute();
 
-  /** Role and membership come from the database on every request, never from the token. */
+  const S = o.signIn;
+  const unavailable = () =>
+    new HttpError(
+      503,
+      "iios_unavailable",
+      "Hệ thống đăng nhập (IIOS) đang không phản hồi, thử lại sau",
+    );
+  const who = async (token: string, orgId: string): Promise<Resolved> => {
+    if (S.mode === "iios") return S.iios.resolve(token, orgId);
+    const s = verify(token, S.sessionSecret);
+    return s && s.orgId === orgId
+      ? { kind: "valid", caller: { ...s, orgAdmin: false } }
+      : { kind: "denied" };
+  };
+  const bearer = (q: FastifyRequest) =>
+    /^Bearer (\S+)$/.exec(q.headers.authorization ?? "")?.[1] ?? null;
+  const Uuid = z.string().uuid();
+  async function caller(q: FastifyRequest): Promise<Caller> {
+    const token = bearer(q);
+    const orgId = Uuid.safeParse(q.headers["x-webos-org"]);
+    if (!token || !orgId.success) throw new HttpError(401, "unauthenticated", "Cần đăng nhập");
+    const r = await who(token, orgId.data);
+    if (r.kind === "unavailable") throw unavailable();
+    if (r.kind === "not_staff")
+      throw new HttpError(403, "not_staff", "WebOS chỉ dành cho nhân sự của tổ chức");
+    if (r.kind === "denied")
+      throw new HttpError(
+        401,
+        "unauthenticated",
+        "Phiên đã hết hạn hoặc bị thu hồi, hãy đăng nhập lại",
+      );
+    return r.caller;
+  }
+
+  /**
+   * Who and which organization: IIOS, on every request. Role inside WebOS: this database, except that
+   * an organization administrator in IIOS is always an administrator here (so the first one can start).
+   */
   async function asMember<T>(
     q: FastifyRequest,
-    need: Permission | null,
+    need: Permission | "signed-in" | null,
     f: (tx: Tx, me: Me) => Promise<T>,
   ): Promise<T> {
-    const token = /^Bearer (.+)$/.exec(q.headers.authorization ?? "")?.[1];
-    const s = token ? verify(token, o.sessionSecret) : null;
-    if (!s) throw new HttpError(401, "unauthenticated", "Cần đăng nhập");
+    const c = await caller(q);
     const denied = Symbol();
-    const r = await withOrg(o.db, s.orgId, async (tx) => {
+    const r = await withOrg(o.db, c.orgId, async (tx) => {
       const m = await tx
         .selectFrom("member")
         .innerJoin("org", "org.org_id", "member.org_id")
         .select(["display_name", "role", "org.name as org_name"])
-        .where("principal_id", "=", s.principalId)
+        .where("principal_id", "=", c.principalId)
         .executeTakeFirst();
       if (!m) throw new HttpError(403, "not_a_member", "Tài khoản không còn thuộc tổ chức này");
+      const role = c.orgAdmin ? "admin" : m.role;
       const me: Me = {
-        principalId: s.principalId,
+        principalId: c.principalId,
         displayName: m.display_name,
-        role: m.role,
-        orgId: s.orgId,
+        role,
+        orgId: c.orgId,
         orgName: m.org_name,
-        permissions: PERMISSIONS[m.role],
+        permissions: role ? PERMISSIONS[role] : [],
       };
+      if (need === "signed-in") return f(tx, me);
+      if (!role) throw new HttpError(403, "no_role", "Quản trị viên chưa cấp vai trò cho bạn");
       if (need && !me.permissions.includes(need)) {
         await audit(
           tx,
@@ -208,21 +252,164 @@ export function buildApi(o: ApiOptions): FastifyInstance {
     return r as T;
   }
 
-  app.get("/v1/health", async () => ({
-    ok: true,
-    signIn: o.personas.length ? "development" : "none",
-  }));
-  app.get("/v1/dev/personas", async () => o.personas);
-  app.post("/v1/dev/login", async (q) => {
-    const { orgId, principalId } = z
-      .object({ orgId: z.string().uuid(), principalId: z.string().max(64) })
-      .strict()
-      .parse(q.body);
-    if (!o.personas.some((p) => p.orgId === orgId && p.principalId === principalId))
-      throw new HttpError(403, "not_a_member", "Không có tài khoản thử này");
-    return { token: issue({ orgId, principalId }, o.sessionSecret) };
+  app.get("/v1/health", async () => ({ ok: true, signIn: S.mode }));
+  app.get(
+    "/v1/auth/options",
+    async (): Promise<SignInOptions> =>
+      S.mode === "development"
+        ? { mode: S.mode }
+        : {
+            mode: S.mode,
+            googleClientId: S.googleClientId ?? null,
+            emailCode: S.emailCode ?? false,
+          },
+  );
+  if (S.mode === "development") {
+    app.get("/v1/dev/personas", async () => S.personas);
+    app.post("/v1/dev/login", async (q): Promise<SignInResult> => {
+      const b = z
+        .object({ orgId: Uuid, principalId: z.string().max(64) })
+        .strict()
+        .parse(q.body);
+      if (!S.personas.some((p) => p.orgId === b.orgId && p.principalId === b.principalId))
+        throw new HttpError(403, "not_a_member", "Không có tài khoản thử này");
+      return {
+        token: issue(b, S.sessionSecret),
+        orgId: b.orgId,
+        expiresAt: new Date(Date.now() + 12 * 3_600_000).toISOString(),
+      };
+    });
+  } else {
+    const { iios } = S;
+    const WHY: Record<string, string> = {
+      not_signed_in: "Không xác minh được tài khoản, hãy thử lại",
+      not_invited: "Tài khoản này chưa được mời vào WebOS",
+      not_a_member: "Tài khoản này không còn thuộc tổ chức",
+      consent_required: "WebOS chỉ dành cho nhân sự của tổ chức",
+      code_invalid: "Mã không đúng hoặc đã hết hạn",
+    };
+    const nameOf = async (orgId: string) =>
+      (await withOrg(o.db, orgId, (tx) => tx.selectFrom("org").select("name").executeTakeFirst()))
+        ?.name ?? null;
+    /** Turns IIOS's answer into a session, after checking that it really opens and that WebOS knows the organization. */
+    const finish = async (q: FastifyRequest, r: SignIn): Promise<SignInResult> => {
+      if (r.kind === "unavailable") throw unavailable();
+      if (r.kind === "refused")
+        throw new HttpError(
+          ["not_signed_in", "code_invalid"].includes(r.reason) ? 401 : 403,
+          r.reason,
+          WHY[r.reason]!,
+        );
+      if (r.kind === "choose") {
+        const known = (
+          await Promise.all(
+            r.orgIds.map(async (orgId) => ({ orgId, orgName: await nameOf(orgId) })),
+          )
+        ).flatMap((x) => (x.orgName ? [{ orgId: x.orgId, orgName: x.orgName }] : []));
+        if (!known.length)
+          throw new HttpError(403, "org_not_open", "Tổ chức của bạn chưa mở WebOS");
+        return { choose: known, ...(r.ticket ? { ticket: r.ticket } : {}) };
+      }
+      const refuse = async (e: HttpError): Promise<never> => {
+        await iios.revoke(r.grant); // a session nobody can use should not stay open
+        throw e;
+      };
+      const c = await who(r.grant, r.orgId);
+      if (c.kind === "not_staff")
+        return refuse(new HttpError(403, "not_staff", "WebOS chỉ dành cho nhân sự của tổ chức"));
+      if (c.kind !== "valid" || c.caller.principalId !== r.principalId)
+        return refuse(unavailable());
+      if (!(await nameOf(r.orgId)))
+        return refuse(new HttpError(403, "org_not_open", "Tổ chức của bạn chưa mở WebOS"));
+      const display_name = (r.displayName?.trim() || r.principalId).slice(0, 200);
+      const last_sign_in = new Date();
+      await withOrg(o.db, r.orgId, async (tx) => {
+        await tx
+          .insertInto("member")
+          .columns(["org_id", "principal_id", "display_name", "last_sign_in"])
+          .values({
+            org_id: r.orgId,
+            principal_id: r.principalId,
+            display_name,
+            last_sign_in,
+          } as never)
+          .onConflict((x) =>
+            x.columns(["org_id", "principal_id"]).doUpdateSet({ display_name, last_sign_in }),
+          )
+          .execute();
+        await audit(tx, { orgId: r.orgId, principalId: r.principalId }, q, "auth.sign_in", {});
+      });
+      return { token: r.grant, orgId: r.orgId, expiresAt: r.expiresAt };
+    };
+    if (S.googleClientId)
+      app.post("/v1/auth/google", async (q) => {
+        const b = z
+          .object({ idToken: z.string().min(20).max(8192), orgId: Uuid.optional() })
+          .strict()
+          .parse(q.body);
+        return finish(q, await iios.google(b.idToken, b.orgId));
+      });
+    if (S.emailCode) {
+      const Email = z.string().trim().toLowerCase().max(254).email();
+      app.post("/v1/auth/email/start", async (q) => {
+        const { email } = z.object({ email: Email }).strict().parse(q.body);
+        const r = await iios.emailStart(email);
+        if (r === "unavailable") throw unavailable();
+        if (r === "bad") throw new HttpError(400, "invalid", "E-mail không hợp lệ");
+        return { sent: true }; // the same answer whether or not the address is known
+      });
+      app.post("/v1/auth/email/verify", async (q) => {
+        const b = z
+          .union([
+            z.object({ email: Email, code: z.string().regex(/^\d{6}$/) }).strict(),
+            z.object({ ticket: z.string().min(20).max(4096), orgId: Uuid }).strict(),
+          ])
+          .parse(q.body);
+        return finish(q, await iios.emailVerify(b));
+      });
+    }
+  }
+  app.post("/v1/auth/sign-out", async (q) => {
+    const token = bearer(q);
+    return { revoked: S.mode === "iios" && token ? await S.iios.revoke(token) : false };
   });
-  app.get("/v1/me", (q) => asMember(q, null, async (_tx, me) => me));
+  app.get("/v1/me", (q) => asMember(q, "signed-in", async (_tx, me) => me));
+
+  app.get("/v1/members", (q) =>
+    asMember(
+      q,
+      "member:write",
+      async (tx): Promise<MemberRow[]> =>
+        (await tx.selectFrom("member").selectAll().orderBy("display_name").execute()).map((m) => ({
+          principalId: m.principal_id,
+          displayName: m.display_name,
+          role: m.role,
+          roleSetBy: m.role_set_by,
+          lastSignIn: m.last_sign_in?.toISOString() ?? null,
+        })),
+    ),
+  );
+  app.post("/v1/members/:principalId/role", (q) =>
+    asMember(q, "member:write", async (tx, me) => {
+      const { principalId } = z.object({ principalId: z.string().max(128) }).parse(q.params);
+      const { role } = RoleInput.parse(q.body);
+      if (principalId === me.principalId)
+        throw new HttpError(409, "own_role", "Bạn không đổi được vai trò của chính mình");
+      const before = await tx
+        .selectFrom("member")
+        .select("role")
+        .where("principal_id", "=", principalId)
+        .executeTakeFirst();
+      if (!before) throw notFound();
+      await tx
+        .updateTable("member")
+        .set({ role, role_set_by: me.principalId })
+        .where("principal_id", "=", principalId)
+        .execute();
+      await audit(tx, me, q, "member.role", { principalId, from: before.role, to: role });
+      return { ok: true };
+    }),
+  );
 
   app.get("/v1/projects", (q) =>
     asMember(q, null, async (tx) => {
