@@ -17,7 +17,7 @@ Ngày kiểm: 26/12/2026. Kết luận kỹ thuật: 17/17 tiêu chí có bằng
 | IR-012 | Fixture A–F và ba bản trích xuất WordPress đều hợp lệ |
 | IR-013 | `fixtures/wordpress-7.2`: ghi từ WordPress 7.2 thật, có và không có đăng nhập |
 | IR-014 | Cùng website, đọc bằng crawler |
-| IR-015 | `wordpress.test.ts`: 12/12 trang và 20/20 URL mà REST API biết đều trùng id với crawler; danh sách bất đồng được chốt trong test |
+| IR-015 | `wordpress.test.ts`: 12/12 trang và 19/19 URL mà REST API biết đều trùng id với crawler; danh sách bất đồng được chốt trong test |
 | IR-016 | `ir.test.ts` nhóm security; `crawler.test.ts` D; `wordpress.test.ts` (không có người dùng, không có nội dung được bảo vệ) |
 | IR-017 | `targets.test.ts`: một tài liệu, hai kiến trúc đích, mã băm không đổi |
 
