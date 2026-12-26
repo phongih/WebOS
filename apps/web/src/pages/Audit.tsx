@@ -4,6 +4,8 @@ import { when } from "../labels.js";
 import { Card, Chip, Empty, Loading } from "../ui.js";
 
 const ACTION: Record<string, string> = {
+  "auth.sign_in": "Đăng nhập",
+  "member.role": "Đổi vai trò",
   "project.create": "Thêm website",
   "run.start": "Bắt đầu khảo sát",
   "run.cancel": "Dừng khảo sát",

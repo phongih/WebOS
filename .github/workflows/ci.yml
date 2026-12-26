@@ -35,10 +35,9 @@ jobs:
         run: |
           out=$(NODE_ENV=production node services/api/dist/main.mjs 2>&1) && exit 1
           echo "$out" | grep -q "refused with NODE_ENV=production"
-  # The whole stack against a real WordPress. Not blocking until it has been seen green on a runner.
+  # The whole stack against a real WordPress.
   e2e:
     runs-on: ubuntu-latest
-    continue-on-error: true
     needs: verify
     steps:
       - uses: actions/checkout@v4

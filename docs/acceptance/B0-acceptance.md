@@ -27,4 +27,3 @@ Ngày kiểm: 26/12/2026. Kết luận kỹ thuật: 17/17 tiêu chí có bằng
 - Trang dựng bằng JavaScript chỉ được phát hiện và ghi mất mát, chưa đọc được.
 - Chưa có adapter CMS thứ hai (Drupal hoặc Joomla) để thử thách tính độc lập nền tảng (§24.4).
 - Chưa đo tải; tài liệu rất lớn (hàng nghìn trang) chưa thử. Giới hạn hiện tại là 500 trang mỗi lượt.
-- Job E2E trên GitHub Actions chưa từng chạy; kịch bản này đã đạt trên máy xây dựng.

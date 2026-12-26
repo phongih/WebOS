@@ -6,7 +6,14 @@ import type { Decision, ProjectInput, Role, RunStatus } from "@webos/contracts";
 type Json = unknown;
 export interface Database {
   org: { org_id: string; name: string };
-  member: { org_id: string; principal_id: string; display_name: string; role: Role };
+  member: {
+    org_id: string;
+    principal_id: string;
+    display_name: string;
+    role: Role | null;
+    role_set_by: Generated<string | null>;
+    last_sign_in: Generated<Date | null>;
+  };
   project: {
     org_id: string;
     id: Generated<string>;
